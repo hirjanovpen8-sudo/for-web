@@ -143,11 +143,11 @@ export class Theme extends AbstractStore<"theme", TypeTheme> {
   default(): TypeTheme {
     return {
       preset: "you",
-      mode: "system",
+      mode: "dark",
 
-      m3Accent: "#5470ec",
+      m3Accent: "#ff4fd8",
       m3Contrast: 0.0,
-      m3Variant: "tonal_spot",
+      m3Variant: "vibrant",
 
       interfaceFont: "Inter",
       monospaceFont: "Fira Code",

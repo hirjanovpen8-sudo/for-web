@@ -60,16 +60,16 @@ export default defineConfig({
         type: "module",
       },
       manifest: {
-        name: "Stoat",
-        short_name: "Stoat",
-        description: "User-first open source chat platform.",
+        name: "FemboyClub",
+        short_name: "FemboyClub",
+        description: "FemboyClub — приватный чат-сервер для своих.",
         categories: ["communication", "chat", "messaging"],
         start_url: base,
         scope: pwaScope,
         display_override: ["window-controls-overlay"],
         display: "standalone",
-        background_color: "#191919",
-        theme_color: "#191919",
+        background_color: "#0b0612",
+        theme_color: "#0b0612",
         icons: [
           {
             src: `${base}assets/web/android-chrome-192x192.png`,

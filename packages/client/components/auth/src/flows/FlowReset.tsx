@@ -3,48 +3,57 @@ import { Trans } from "@lingui/solid/macro";
 import { useApi } from "@revolt/client";
 import { useInstance } from "@revolt/instance";
 import { A, useNavigate } from "@revolt/routing";
-import { Button } from "@revolt/ui";
+import { Button, Column, Text } from "@revolt/ui";
 
 import { FlowTitle } from "./Flow";
-import { setFlowCheckEmail } from "./FlowCheck";
 import { Fields, Form } from "./Form";
 
 /**
- * Flow for sending password reset
+ * FemboyClub password recovery: username + recovery code + new password.
+ * No email is involved.
  */
 export default function FlowReset() {
   const api = useApi();
   const navigate = useNavigate();
   const { config } = useInstance();
 
-  /**
-   * Send password reset
-   * @param data Form Data
-   */
   async function reset(data: FormData) {
-    const email = data.get("email") as string;
+    const username = data.get("username") as string;
+    const code = data.get("recovery") as string;
+    const newPassword = data.get("new-password") as string;
     const captcha = data.get("captcha") as string;
 
-    await api.post("/auth/account/reset_password", {
-      email,
+    await api.post("/auth/account/recovery", {
+      username,
+      code,
+      new_password: newPassword,
+      remove_sessions: true,
       captcha,
     });
 
-    setFlowCheckEmail(email);
-    navigate("/login/check", { replace: true });
+    navigate("/login/auth", { replace: true });
   }
 
   return (
     <>
-      <FlowTitle
-        subtitle={
-          <Trans>We'll email you a secure link to choose a new password.</Trans>
-        }
-      >
-        <Trans>Reset password</Trans>
+      <FlowTitle subtitle="Логин, код восстановления и новый пароль. Почта не нужна.">
+        Восстановление пароля
       </FlowTitle>
       <Form onSubmit={reset} captcha={config.features.captcha.key}>
-        <Fields fields={["email"]} />
+        <Fields
+          fields={[
+            "username",
+            "recovery",
+            { field: "new-password", value: "" },
+          ]}
+        />
+        <Column gap="sm" align>
+          <Text>
+            Код выдавался при регистрации: 12 символов вида ABCD-EFGH-JKLM.
+            Если код потерян — восстановить аккаунт сможет только админ
+            сервера.
+          </Text>
+        </Column>
         <Button type="submit" size="md">
           <Trans>Reset</Trans>
         </Button>
@@ -54,23 +63,6 @@ export default function FlowReset() {
           <Trans>Go back to login</Trans>
         </Button>
       </A>
-      {import.meta.env.DEV && (
-        <div
-          style={{
-            position: "fixed",
-            top: 0,
-            left: 0,
-            background: "white",
-            color: "black",
-            cursor: "pointer",
-          }}
-          onClick={() => {
-            navigate("/login/reset/abc", { replace: true });
-          }}
-        >
-          Mock Reset Screen
-        </div>
-      )}
     </>
   );
 }

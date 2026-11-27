@@ -207,7 +207,7 @@ const Config: SettingsConfiguration<{ server: Server }> = {
           ],
         },
         {
-          title: "Stoat",
+          title: "FemboyClub",
           entries: [
             {
               id: "bots",

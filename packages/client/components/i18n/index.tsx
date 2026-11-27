@@ -5,19 +5,21 @@ import { I18nProvider as LinguiProvider } from "@lingui/solid";
 
 import { type LocaleOptions, Language, Languages } from "./Languages";
 import { messages as en } from "./catalogs/en/messages";
+import { messages as ru } from "./catalogs/ru/messages";
 import { initTime, loadTimeLocale } from "./dayjs";
 import { updateDurationLocale } from "./durations";
 
 export function I18nProvider(props: { children: JSX.Element }) {
   i18n.load({
     en,
+    ru,
   });
 
-  i18n.activate(Language.ENGLISH);
+  i18n.activate(Language.RUSSIAN);
 
   initTime();
 
-  updateDurationLocale(Language.ENGLISH);
+  updateDurationLocale(Language.RUSSIAN);
 
   return <LinguiProvider i18n={i18n}>{props.children}</LinguiProvider>;
 }

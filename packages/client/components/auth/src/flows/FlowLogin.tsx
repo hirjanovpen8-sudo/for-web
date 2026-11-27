@@ -28,10 +28,14 @@ export default function FlowLogin() {
    * @param data Form Data
    */
   async function performLogin(data: FormData) {
-    const email = data.get("email") as string;
+    const username = ((data.get("username") as string) || "").trim().toLowerCase();
     const password = data.get("password") as string;
 
-    if (!email || !password) return false;
+    // FemboyClub accounts are username + password; the backend is addressed by
+    // a synthetic email so the upstream auth code keeps working unchanged.
+    const email = `${username}@femboyclub.local`;
+
+    if (!username || !password) return false;
     return login({ email, password }, modals);
   }
 
@@ -60,16 +64,11 @@ export default function FlowLogin() {
               <Trans>Welcome back</Trans>
             </FlowTitle>
             <Form onSubmit={performLogin}>
-              <Fields fields={["email", "password"]} />
+              <Fields fields={["username", "password"]} />
               <Column gap="sm" align class="auth-help-links">
                 <A href="/login/reset">
                   <Button variant="text">
                     <Trans>Forgot password?</Trans>
-                  </Button>
-                </A>
-                <A href="/login/resend">
-                  <Button variant="text">
-                    <Trans>Resend verification</Trans>
                   </Button>
                 </A>
               </Column>

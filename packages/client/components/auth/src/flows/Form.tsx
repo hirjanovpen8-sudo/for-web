@@ -32,6 +32,7 @@ type Field =
   | "new-password"
   | "log-out"
   | "username"
+  | "recovery"
   | "invite";
 
 /**
@@ -76,6 +77,13 @@ const useFieldConfiguration = () => {
       autocomplete: "none",
       name: () => t`Username`,
       placeholder: () => t`Enter your preferred username.`,
+    },
+    recovery: {
+      minLength: 8,
+      type: "text" as const,
+      autocomplete: "none",
+      name: () => t`Recovery Code`,
+      placeholder: () => t`ABCD-EFGH-JKLM`,
     },
     invite: {
       minLength: 1,

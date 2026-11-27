@@ -1,60 +1,48 @@
 import { Trans } from "@lingui/solid/macro";
-import { Show } from "solid-js";
+import { Show, createSignal } from "solid-js";
 import { styled } from "styled-system/jsx";
 
 import { useApi, useClientLifecycle } from "@revolt/client";
 import { useInstance } from "@revolt/instance";
 import { useModals } from "@revolt/modal";
 import { A, useNavigate, useParams } from "@revolt/routing";
-import { Button } from "@revolt/ui";
+import { Button, Column, Text } from "@revolt/ui";
 import { Symbol } from "@revolt/ui/components/utils/Symbol";
 
 import { FlowTitle } from "./Flow";
-import { setFlowCheckEmail } from "./FlowCheck";
 import { Fields, Form } from "./Form";
 
 const BackAction = styled("div", {
   base: {
     width: "100%",
+    "& a, & button": { width: "100%" },
+    "& button": { gap: "4px" },
+  },
+});
 
-    "& a, & button": {
-      width: "100%",
-    },
-
-    "& button": {
-      gap: "4px",
-    },
+const CodeBox = styled("div", {
+  base: {
+    width: "100%",
+    padding: "18px 20px",
+    borderRadius: "14px",
+    textAlign: "center",
+    fontFamily: "var(--fonts-monospace)",
+    fontSize: "1.55rem",
+    fontWeight: 700,
+    letterSpacing: "0.16em",
+    color: "var(--md-sys-color-on-surface)",
+    background:
+      "linear-gradient(135deg, color-mix(in srgb, var(--md-sys-color-primary) 18%, transparent), color-mix(in srgb, #9b6bff 22%, transparent))",
+    border: "1px solid color-mix(in srgb, var(--md-sys-color-primary) 45%, transparent)",
+    userSelect: "all",
   },
 });
 
 /**
- * Reassurance shown while typing an email address to sign up with
+ * FemboyClub: accounts are username + password, the internal email is derived.
  */
-function EmailPrivacyHint() {
-  return (
-    <>
-      <Symbol size={20}>lock</Symbol>
-      <div>
-        <strong>
-          <Trans>Your email stays private</Trans>
-        </strong>
-        <p>
-          <Trans>
-            We only use it to verify your account and help you get back in if
-            you're ever locked out. We'll never sell it or send you spam.
-          </Trans>
-        </p>
-        <a
-          href="https://stoat.chat/privacy"
-          target="_blank"
-          rel="noopener noreferrer"
-          tabIndex={-1} // redundant for kb nav -> another link in footer
-        >
-          <Trans>Privacy policy</Trans>
-        </a>
-      </div>
-    </>
-  );
+export function usernameToEmail(username: string) {
+  return `${username.trim().toLowerCase()}@femboyclub.local`;
 }
 
 /**
@@ -66,81 +54,90 @@ export default function FlowCreate() {
   const { code } = useParams();
   const modals = useModals();
   const { login } = useClientLifecycle();
-  const { config, isStoat } = useInstance();
+  const { config } = useInstance();
+
+  const [recoveryCode, setRecoveryCode] = createSignal<string | null>(null);
+  const [pending, setPending] = createSignal<{ email: string; password: string } | null>(null);
+
+  async function finishLogin() {
+    const p = pending();
+    if (!p) return;
+    await login({ email: p.email, password: p.password }, modals);
+    navigate("/login/auth", { replace: true });
+  }
 
   /**
    * Create an account
    * @param data Form Data
    */
   async function create(data: FormData) {
-    const email = data.get("email") as string;
+    const username = (data.get("username") as string) || "";
     const password = data.get("new-password") as string;
     const captcha = data.get("captcha") as string;
     const invite = data.get("invite") as string;
+    const email = usernameToEmail(username);
 
-    await api.post("/auth/account/create", {
+    const result = (await api.post("/auth/account/create", {
       email,
       password,
       captcha,
       ...(invite ? { invite } : {}),
-    });
+    })) as { recovery_code?: string } | undefined;
 
-    if (!config.features.email) {
-      await login({ email, password }, modals);
-      navigate("/login/auth", { replace: true });
-    } else {
-      setFlowCheckEmail(email);
-      navigate("/login/check", { replace: true });
+    const recovery = result?.recovery_code ?? null;
+    setPending({ email, password });
+
+    if (!recovery) {
+      // Older backend without recovery codes: just log in.
+      await finishLogin();
+      return;
     }
+
+    setRecoveryCode(recovery);
   }
 
   return (
     <>
-      <FlowTitle
-        subtitle={<Trans>Set up your account and make yourself at home.</Trans>}
+      <Show
+        when={recoveryCode()}
+        fallback={
+          <>
+            <FlowTitle subtitle="Логин, пароль и инвайт-код — всё, что нужно.">
+              Присоединиться к FemboyClub
+            </FlowTitle>
+            <Form onSubmit={create} captcha={config.features.captcha.key}>
+              <Fields fields={["username", "new-password"]} />
+              <Show when={config.features.invite_only}>
+                <Fields fields={[{ field: "invite", value: code }]} />
+              </Show>
+              <Button type="submit" size="md">
+                <Trans>Create account</Trans>
+              </Button>
+              <BackAction>
+                <A href="..">
+                  <Button variant="text">
+                    <Symbol size={18}>arrow_back</Symbol> <Trans>Back</Trans>
+                  </Button>
+                </A>
+              </BackAction>
+            </Form>
+          </>
+        }
       >
-        <Trans>Join Stoat</Trans>
-      </FlowTitle>
-      <Form onSubmit={create} captcha={config.features.captcha.key}>
-        <Fields
-          fields={[
-            // Stoat's privacy policy doesn't cover third party instances
-            isStoat ? { field: "email", hint: <EmailPrivacyHint /> } : "email",
-            "new-password",
-          ]}
-        />
-        <Show when={config.features.invite_only}>
-          <Fields fields={[{ field: "invite", value: code }]} />
-        </Show>
-        <Button type="submit" size="md">
-          <Trans>Create account</Trans>
-        </Button>
-        <BackAction>
-          <A href="..">
-            <Button variant="text">
-              <Symbol size={18}>arrow_back</Symbol> <Trans>Back</Trans>
-            </Button>
-          </A>
-        </BackAction>
-      </Form>
-      {import.meta.env.DEV && (
-        <div
-          style={{
-            position: "fixed",
-            top: 0,
-            left: 0,
-            background: "white",
-            color: "black",
-            cursor: "pointer",
-          }}
-          onClick={() => {
-            setFlowCheckEmail("insert@stoat.chat");
-            navigate("/login/check", { replace: true });
-          }}
-        >
-          Mock Submission
-        </div>
-      )}
+        <FlowTitle subtitle="Он показывается один раз. Сохрани его в надёжном месте.">
+          Код восстановления
+        </FlowTitle>
+        <CodeBox>{recoveryCode()}</CodeBox>
+        <Column gap="sm" align>
+          <Text>
+            Если забудешь пароль, войди по логину и этому коду — пароль можно
+            будет сменить без почты. Код уникален для твоего логина.
+          </Text>
+          <Button type="button" size="md" onPress={finishLogin}>
+            Я сохранил код — войти
+          </Button>
+        </Column>
+      </Show>
     </>
   );
 }
