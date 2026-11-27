@@ -12,6 +12,7 @@ import { SlideState } from "@revolt/ui/components/navigation/SlideDrawer";
 export function SidebarButton(
   props: JSX.HTMLAttributes<HTMLAnchorElement> & {
     "aria-selected"?: boolean;
+    updateCTA?: boolean;
     noDrawer?: boolean;
   },
 ) {
@@ -72,6 +73,12 @@ const SidebarButtonBase = styled("a", {
         background: "var(--md-sys-color-primary-container)",
         color: "var(--md-sys-color-on-primary-container)",
         fill: "var(--md-sys-color-on-primary-container)",
+      },
+    },
+    updateCTA: {
+      true: {
+        background: "var(--md-sys-color-tertiary-fixed-dim)",
+        color: "var(--md-sys-color-on-tertiary-fixed)",
       },
     },
   },
